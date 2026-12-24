@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Underglow Control</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: #000;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: #000;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 792 / 979;
+      overflow: hidden;
+      background: #000;
+    }
+
+    #underlay {
+      position: absolute;
+      inset: 0;
+      background: #ff00ff;
+      background-size: 200% 100%;
+      opacity: 1;
+      transition: opacity 0.1s ease;
+      z-index: 1;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .fade {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 15%;
+      background: linear-gradient(to bottom, transparent, #000);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .controls-wrap {
+      flex: 1;
+      background: #000;
+      padding: 24px 20px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      z-index: 4;
+    }
+
+    .panel {
+      background: rgba(18, 18, 22, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 20px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .panel h2 {
+      font-size: 13px;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 16px;
+    }
+
+    .group {
+      margin-bottom: 18px;
+    }
+
+    .group:last-child {
+      margin-bottom: 0;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+
+    .val {
+      font-family: monospace;
+      color: #e2e8f0;
+      background: #1e293b;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .swatches {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .swatch {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.15);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .swatch:hover,
+    .swatch.active {
+      transform: scale(1.08);
+    }
+
+    .swatch.active {
+      border-color: #fff;
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.5);
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .preset {
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .preset:hover {
+      background: #334155;
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .preset.active {
+      background: #3b82f6;
+      border-color: #60a5fa;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.4);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #1e293b;
+      border-radius: 3px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid #3b82f6;
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid #3b82f6;
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+    }
+
+    @keyframes slide {
+      from { background-position: 0% 50%; }
+      to { background-position: 100% 50%; }
+    }
+
+    .note {
+      text-align: center;
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app">
+    <div class="stage">
+    <div style="position: absolute; top: 0; color: white; z-index: 3; width: 100%; display: flex; justify-content: center; flex-direction: column; align-items: center; padding-top: 64px;">
+        <span style="font-size: 24px;">2011 Ford Fusion</span>
+        <span style="font-size: 18px;">2.5L 4 Cylinder</span>
+        <div style="margin-top: 72%; font-family: monospace; display: flex; flex-direction: column; align-items: center; text-align: center; color:#67bd72">
+            Connected: WS2811, 300 LEDS, GRB mode<br>
+            Connected IC: SP110E
+        </div>
+    </div>
+
+      <div id="underlay"></div>
+      <img src="ui-overlay.png" alt="" class="overlay">
+      <div class="fade"></div>
+    </div>
+
+    <div class="controls-wrap">
+      <div class="panel">
+        <h2>Underglow Settings</h2>
+
+        <div class="group">
+          <div class="row"><span>Solid Colors</span></div>
+          <div class="swatches">
+            <button class="swatch active" style="background: #ff00ff" data-color="#ff00ff" aria-label="Magenta"></button>
+            <button class="swatch" style="background: #00e1ff" data-color="#00e1ff" aria-label="Cyan"></button>
+            <button class="swatch" style="background: #ccff00" data-color="#ccff00" aria-label="Lime"></button>
+            <button class="swatch" style="background: #ff1100" data-color="#ff1100" aria-label="Red"></button>
+            <button class="swatch" style="background: #0000ff" data-color="#0000ff" aria-label="Blue"></button>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="row"><span>Effects</span></div>
+          <div class="presets">
+            <button class="preset" data-gradient="rainbow">Rainbow</button>
+            <button class="preset" data-gradient="rwb">Red White Blue</button>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="row">
+            <span>Brightness</span>
+            <span class="val" id="brightnessVal">100%</span>
+          </div>
+          <input type="range" id="brightness" min="0" max="100" value="100">
+        </div>
+
+        <div class="group">
+          <div class="row">
+            <span>Effect Speed</span>
+            <span class="val" id="speedVal">50%</span>
+          </div>
+          <input type="range" id="speed" min="0" max="100" value="50">
+        </div>
+      </div>
+
+      <p class="note">
+        792×979 px UI Overlay<br>
+        other text<br>
+        other text<br>
+        other text<br>
+        other text<br>
+        other text<br>
+        other text<br>
+        other text<br>
+        other text<br>
+        other text<br>
+        other text<br>
+        other text<br>
+        other text<br>
+        other text<br>
+        other text<br>
+        other text<br>
+        other text<br>
+        other text<br>
+        for testing<br><br>
+        sambender.net
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const underlay = document.getElementById('underlay');
+    const brightness = document.getElementById('brightness');
+    const brightnessVal = document.getElementById('brightnessVal');
+    const speed = document.getElementById('speed');
+    const speedVal = document.getElementById('speedVal');
+    const buttons = document.querySelectorAll('.swatch, .preset');
+
+    const gradients = {
+      rainbow: 'linear-gradient(90deg, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #9400d3, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #9400d3, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #9400d3, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #9400d3)',
+      rwb: 'repeating-linear-gradient(90deg, #ff0000 0%, #ff0000 2.15%, #ffffff 4.15%, #ffffff 6.30%, #0000ff 8.30%, #0000ff 10.50%, #ff0000 12.50%)'
+    };
+
+    function updateSpeed() {
+      const val = Number(speed.value);
+      speedVal.textContent = val + '%';
+
+      if (val === 0) {
+        underlay.style.animationPlayState = 'paused';
+        return;
+      }
+
+      const duration = 15 - ((val - 1) / 99) * 14.2;
+      underlay.style.animationPlayState = 'running';
+      underlay.style.animationDuration = duration.toFixed(2) + 's';
+    }
+
+    function setActive(el) {
+      buttons.forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    document.querySelectorAll('.swatch').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setActive(btn);
+        underlay.style.background = btn.dataset.color;
+        underlay.style.animationName = 'none';
+      });
+    });
+
+    document.querySelectorAll('.preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setActive(btn);
+        underlay.style.background = gradients[btn.dataset.gradient];
+        underlay.style.backgroundSize = '200% 100%';
+        underlay.style.animationName = 'slide';
+        underlay.style.animationTimingFunction = 'linear';
+        underlay.style.animationIterationCount = 'infinite';
+        updateSpeed();
+      });
+    });
+
+    brightness.addEventListener('input', () => {
+      underlay.style.opacity = brightness.value / 100;
+      brightnessVal.textContent = brightness.value + '%';
+    });
+
+    speed.addEventListener('input', updateSpeed);
+
+    updateSpeed();
+  </script>
+</body>
+</html>
