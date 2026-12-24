@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Underglow Control</title>
   <style>
     * {
@@ -10,6 +12,11 @@
       margin: 0;
       padding: 0;
       -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background: #000;
+      min-height: 100dvh;
     }
 
     body {
@@ -25,10 +32,12 @@
     .app {
       width: 100%;
       max-width: 480px;
-      min-height: 100vh;
       display: flex;
       flex-direction: column;
       background: #000;
+      min-height: 100dvh;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
     }
 
     .stage {
